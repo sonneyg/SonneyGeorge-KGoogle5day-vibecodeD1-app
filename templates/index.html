@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A real-time monitor and tweet scheduler for Google BigQuery Release notes. Track features, issues, and announcements easily.">
+  <meta name="theme-color" content="#0a0c14">
+  <title>BigQuery Release Pulse - Live Feed Monitor</title>
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Header / Navbar -->
+  <header>
+    <div class="nav-container">
+      <div class="logo">
+        <div class="logo-icon">
+          <!-- Database with lightning bolt SVG -->
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C6.5 2 2 4.2 2 7s4.5 5 10 5 10-2.2 10-5-4.5-5-10-5zm0 18c4.6 0 8.4-1.5 9.6-3.6.3-.5.4-1 .4-1.4v-4c0 1.2-1.7 2.4-4.5 3.1L12 18.5l-5.5-4.4C3.7 13.4 2 12.2 2 11v4c0 .4.1.9.4 1.4 1.2 2.1 5 3.6 9.6 3.6zm0-7.7c4.6 0 8.4-1.5 9.6-3.6.3-.5.4-1 .4-1.4v-2.3c-1.2 2.1-5 3.6-9.6 3.6S3.6 7.1 2.4 5v2.3c0 .4.1.9.4 1.4 1.2 2.1 5 3.6 9.6 3.6z"/>
+            <path d="M11 11.5l-3 4.5h3v4.5l5-6.5h-4l-1-2.5z" fill="#06b6d4"/>
+          </svg>
+        </div>
+        <span class="logo-text">BQ Release Pulse</span>
+        <span class="logo-badge">Live Monitor</span>
+      </div>
+      <div class="header-actions">
+        <!-- Optional top links -->
+        <a href="https://docs.cloud.google.com/bigquery/docs/release-notes" target="_blank" rel="noopener noreferrer" style="font-size: 0.9rem; font-weight: 500;">
+          Official Google Docs &rarr;
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application Wrapper -->
+  <main class="main-wrapper">
+    
+    <!-- Sidebar Panel -->
+    <aside class="sidebar">
+      
+      <!-- Control Panel -->
+      <div class="sidebar-panel">
+        <h2 class="sidebar-title">
+          <!-- Refresh icon SVG -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          Pulse Sync
+        </h2>
+        <div class="status-list" style="margin-bottom: 1.25rem;">
+          <div class="status-row">
+            <span>Feed Source:</span>
+            <span class="status-value">GCP Atom Feed</span>
+          </div>
+          <div class="status-row">
+            <span>Last Updated:</span>
+            <span class="status-value" id="last-updated-time">Loading...</span>
+          </div>
+          <div class="status-row">
+            <span>Last Synced:</span>
+            <span class="status-value" id="last-fetched-time">Loading...</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="refresh-btn" aria-label="Refresh release notes feed">
+          <span class="spinner" aria-hidden="true"></span>
+          Sync Latest Notes
+        </button>
+      </div>
+
+      <!-- Category Filter Panel -->
+      <div class="sidebar-panel">
+        <h2 class="sidebar-title">
+          <!-- Filter icon SVG -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Release Types
+        </h2>
+        <nav class="filter-list" aria-label="Filter release notes by category">
+          <button class="filter-btn active" data-type="all" id="filter-all">
+            <span>All Updates</span>
+            <span class="filter-badge">0</span>
+          </button>
+          <button class="filter-btn" data-type="feature" id="filter-features">
+            <span>Features</span>
+            <span class="filter-badge">0</span>
+          </button>
+          <button class="filter-btn" data-type="announcement" id="filter-announcements">
+            <span>Announcements</span>
+            <span class="filter-badge">0</span>
+          </button>
+          <button class="filter-btn" data-type="issue" id="filter-issues">
+            <span>Issues &amp; Fixes</span>
+            <span class="filter-badge">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Feed Statistics Panel -->
+      <div class="sidebar-panel">
+        <h2 class="sidebar-title">
+          <!-- Chart icon SVG -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+          Feed Summary
+        </h2>
+        <div class="status-list">
+          <div class="status-row">
+            <span>Total Logged Updates:</span>
+            <span class="status-value" id="stat-total">0</span>
+          </div>
+          <div class="status-row">
+            <span>Features Added:</span>
+            <span class="status-value" id="stat-features">0</span>
+          </div>
+          <div class="status-row">
+            <span>Announcements:</span>
+            <span class="status-value" id="stat-announcements">0</span>
+          </div>
+          <div class="status-row">
+            <span>Known Issues:</span>
+            <span class="status-value" id="stat-issues">0</span>
+          </div>
+          <div class="status-row">
+            <span>Other:</span>
+            <span class="status-value" id="stat-others">0</span>
+          </div>
+        </div>
+      </div>
+      
+    </aside>
+
+    <!-- Main Feed Section -->
+    <section class="feed-container">
+      
+      <!-- Search Panel -->
+      <div class="search-bar-container">
+        <span class="search-icon">
+          <!-- Magnifying glass SVG -->
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </span>
+        <input type="text" id="search-input" class="search-input" placeholder="Search keywords, queries, features, or dates..." aria-label="Search release notes">
+      </div>
+
+      <!-- Multi-select Tweet Toolbar -->
+      <div class="selection-bar" id="selection-bar">
+        <div class="selection-info">
+          <span class="selection-count-badge" id="selection-count">0</span>
+          <span>updates selected for sharing</span>
+        </div>
+        <div class="selection-actions">
+          <button class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" id="clear-selection-btn">
+            Clear Selection
+          </button>
+          <button class="btn btn-tweet-inline" style="padding: 0.5rem 1.25rem;" id="tweet-selected-btn">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            Tweet Selected
+          </button>
+        </div>
+      </div>
+
+      <!-- Feed List -->
+      <div class="releases-list" id="releases-list">
+        <!-- Rendered dynamically by main.js -->
+      </div>
+      
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 BigQuery Release Pulse. Designed with Python Flask, semantic HTML, and custom modern CSS.</p>
+  </footer>
+
+  <!-- Custom Tweet Composer Modal (Top Layer Dialog) -->
+  <dialog id="tweet-modal">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <!-- X logo/icon -->
+        <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        Compose X Tweet
+      </h3>
+      <button class="modal-close" id="close-modal-btn" aria-label="Close modal">&times;</button>
+    </div>
+    
+    <div class="modal-body">
+      <!-- Composer text editor -->
+      <textarea id="composer-textarea" class="composer-textarea" placeholder="Draft your tweet here... (Max 280 characters)"></textarea>
+      
+      <div class="composer-footer">
+        <span class="char-counter" id="char-count">0 / 280</span>
+        <span class="text-secondary" style="font-size: 0.8rem;">Supports X Web Intent format</span>
+      </div>
+
+      <!-- Live Tweet Render Preview -->
+      <div class="tweet-preview">
+        <div class="preview-label">Live Preview</div>
+        <div class="preview-card">
+          <div class="preview-avatar" id="preview-avatar">BQ</div>
+          <div class="preview-content">
+            <div class="preview-meta">
+              <span class="preview-name">BigQuery Releases</span>
+              <span class="preview-handle">@BigQueryPulse</span>
+              <span class="preview-dot">&middot;</span>
+              <span class="preview-time">Now</span>
+            </div>
+            <div class="preview-text" id="preview-text">
+              What's happening in Google BigQuery...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn btn-secondary" style="width: auto;" id="cancel-modal-btn">Cancel</button>
+      <button class="btn btn-tweet-inline btn-tweet-action" style="width: auto; padding: 0.75rem 1.5rem;" id="btn-share-tweet">
+        Post on X (Twitter)
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification System Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Client JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
